@@ -181,11 +181,6 @@ io.on('connection', (socket) => {
     const room = getRoom(roomCode);
     if (!room || !room.creator || !room.joiner) return;
 
-    // Swap sides for rematch
-    const tmp = room.creator.side;
-    room.creator.side = room.joiner.side;
-    room.joiner.side = tmp;
-
     const creatorSide = room.creator.side;
     const newState = {
       ...require('./game').createInitialState(creatorSide),
@@ -194,16 +189,7 @@ io.on('connection', (socket) => {
     updateGameState(roomCode, newState);
     room.status = 'playing';
 
-    // Each player gets their own new side — client must update mySide
-    if (room.creator.socketId) {
-      io.to(room.creator.socketId).emit('rematch:started', { state: newState, mySide: room.creator.side });
-    }
-    if (room.joiner.socketId) {
-      io.to(room.joiner.socketId).emit('rematch:started', { state: newState, mySide: room.joiner.side });
-    }
-    for (const sid of room.spectators) {
-      io.to(sid).emit('rematch:started', { state: newState, mySide: null });
-    }
+    io.to(roomCode).emit('rematch:started', { state: newState });
     console.log(`[rematch:accept] code=${roomCode}`);
   });
 
